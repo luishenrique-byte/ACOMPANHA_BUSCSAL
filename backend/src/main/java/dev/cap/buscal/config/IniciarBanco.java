@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Slf4j
@@ -89,14 +88,20 @@ public class IniciarBanco implements CommandLineRunner {
     private void inicializarRotaEPontos(){
         if (!rotaService.listarTodos().isEmpty()) return;
 
-        RotaResponseDto rota = rotaService.cadastrar(
+        RotaResponseDto rotaInicio = rotaService.cadastrar(
                 new RotaRequestDto("UCSAL - METRÔ", "IDA DA UCSAL PARA O METRÔ", Boolean.TRUE)
         );
 
+        RotaResponseDto rotaFinal = rotaService.cadastrar(
+                new RotaRequestDto("METRÔ - UCSAL", "VOLTA SAINDO DO METRÔ PARA UCSAL", Boolean.TRUE)
+        );
+
         List<PontoParadaRequestDto> pontos = List.of(
-                new PontoParadaRequestDto("UCSAL", -12.947397, -38.412998, 1, rota.id()),
-                new PontoParadaRequestDto("METRÔ - SENTIDO ACESSO NORTE", -12.944884, -38.421652, 2, rota.id()),
-                new PontoParadaRequestDto("METRÔ - SENTIDO AEROPORTO", -12.944120, -38.419801, 3, rota.id())
+                new PontoParadaRequestDto("UCSAL INICIO", -12.947397, -38.412998, 1, rotaInicio.id()),
+                new PontoParadaRequestDto("METRÔ - SENTIDO ACESSO NORTE FINAL", -12.944884, -38.421652, 2, rotaInicio.id()),
+                new PontoParadaRequestDto("METRÔ - SENTIDO ACESSO NORTE INICIO", -12.944879, -38.421647, 1, rotaFinal.id()),
+                new PontoParadaRequestDto("METRÔ - SENTIDO AEROPORTO", -12.944120, -38.419801, 2, rotaFinal.id()),
+                new PontoParadaRequestDto("UCSAL - FINAL", -12.947345, -38.413048, 3, rotaFinal.id())
         );
 
         pontos.forEach(pontoParadaService::cadastrar);

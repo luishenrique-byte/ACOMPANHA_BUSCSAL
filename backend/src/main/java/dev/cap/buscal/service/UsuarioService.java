@@ -92,4 +92,12 @@ public class UsuarioService {
     public boolean existePorEmail(String email){
         return usuarioRepository.existsByEmail(email);
     }
+
+    @Transactional(readOnly = true)
+    public UsuarioResponseDto buscarPorEmail(String email){
+        UsuarioEntity user = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Não existe usuário vinculado a esse email."));
+
+        return usuarioMapper.toDTO(user);
+    }
 }
