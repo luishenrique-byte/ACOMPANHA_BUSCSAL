@@ -28,3 +28,5 @@ app:
       nome: ${BOOTSTRAP_ADMIN_NAME:admin}
       email: ${BOOTSTRAP_ADMIN_EMAIL:admin@busucsal.com}
       senha: ${BOOTSTRAP_ADMIN_PASSWORD}
+  simulador:
+    ativo: ${APP_SIMULADOR_ATIVO:false}
