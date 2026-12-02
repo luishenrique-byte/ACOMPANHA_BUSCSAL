@@ -48,7 +48,7 @@ O **Acompanha BusUCSal** é uma aplicação web desenvolvida para a disciplina P
 
 ---
 
-## Relação com POOA 
+## Relação com POOA
 
 Os conceitos de Programação Orientada a Objetos Avançada (POOA) aplicados e verificáveis diretamente no código da branch de integração (`origin/simulacao`, pacote base `dev.cap.buscal`) são:
 
@@ -74,9 +74,9 @@ Os conceitos de Programação Orientada a Objetos Avançada (POOA) aplicados e v
 - **Node.js e npm:** Node.js `18+` ou `20+` com `npm` (para rodar `frontend/` com Vite `5.4.2`)
 - **Sistema Operacional testado:** Windows (PowerShell / `mvnw.cmd`) e Linux/macOS (`./mvnw`) — `[PREENCHER PELA EQUIPE: Confirmar SO exato testado pela equipe]`
 - **Portas utilizadas:**
-  - `8080` (Backend Spring Boot — configurável via `PORT`)
-  - `5173` (Frontend Vite dev server — padrão do Vite)
-  - `5432` (PostgreSQL padrão)
+    - `8080` (Backend Spring Boot — configurável via `PORT`)
+    - `5173` (Frontend Vite dev server — padrão do Vite)
+    - `5432` (PostgreSQL padrão)
 
 ---
 
@@ -149,6 +149,7 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
 BOOTSTRAP_ADMIN_NAME=Admin BusUCSal
 BOOTSTRAP_ADMIN_EMAIL=admin@buscal.com
 BOOTSTRAP_ADMIN_PASSWORD=AdminSenhaSegura123
+APP_SIMULADOR_ATIVO=false
 ```
 
 > **Importante (Segurança):** Nunca utilize chaves fracas ou valores padrão em produção e jamais versione o arquivo `.env`.
@@ -176,13 +177,18 @@ A API subirá em `http://localhost:8080`. A documentação interativa Swagger es
 > ```
 > *(Ajuste `DATABASE_URL` para apontar para o host acessível pelo container, ex.: `host.docker.internal`.)*
 
-#### Passo 4: Carga mínima de dados de demonstração na API
+#### Passo 4: Carga Inicial Automática e Simulador de Telemetria (Bootstrap)
 
-Ao iniciar, o componente `IniciarBanco` cria os perfis (`ALUNO`, `MOTORISTA`, `ADMIN`) e o usuário administrador configurado em `BOOTSTRAP_ADMIN_EMAIL`. Para que a consulta de rota, paradas, viagem ativa e posição GPS retorne dados no backend real, execute os passos de carga com dados **fictícios** descritos em [`demo/ROTEIRO_DEMO.md`](demo/ROTEIRO_DEMO.md) (via Swagger UI ou `curl`), criando:
-1. Login administrativo em `POST /v1/auth/login` (obtendo o JWT `Bearer`);
-2. Um motorista (`POST /v1/usuario` com perfil `MOTORISTA`), um veículo (`POST /v1/veiculo`) e uma rota ativa (`POST /v1/rota`);
-3. Os pontos de parada ordenados da rota (`POST /v1/ponto-parada`);
-4. Login como motorista (`POST /v1/auth/login`), início da viagem (`POST /v1/viagem`) e envio de posição GPS (`POST /v1/posicaoGPS`).
+Não é necessário cadastrar dados manualmente via Swagger para iniciar a demonstração. Ao subir a aplicação, o componente `IniciarBanco` popula automaticamente (de forma idempotente) toda a base mínima no PostgreSQL:
+
+* **Perfis:** `ALUNO`, `MOTORISTA` e `ADMIN`;
+* **Usuários:** Administrador (`BOOTSTRAP_ADMIN_EMAIL`) e motorista de demonstração (`motorista@busucsal.com` / `motorista123`);
+* **Rotas e Paradas:** Rotas ativas `UCSAL - METRÔ` (ida) e `METRÔ - UCSAL` (volta) com seus 5 pontos de parada ordenados;
+* **Veículo:** Ônibus ativo prefixo `BUS1` (`BDE5H87`).
+
+**Simulador de movimento em tempo real (`SimuladorOnibusScheduler`):**
+* Por padrão (`APP_SIMULADOR_ATIVO=false`), o simulador fica desligado para evitar consumo contínuo de banco quando fora de apresentação.
+* Ao definir `APP_SIMULADOR_ATIVO=true` no `.env` (ou nas variáveis de ambiente do Render), o backend inicia automaticamente uma viagem cíclica pelo trajeto real das ruas (UCSAL ↔ Metrô Pituaçu) e envia coordenadas GPS periodicamente sem depender de celular em campo.
 
 #### Passo 5: Subir o Frontend conectado ao Backend
 
@@ -206,10 +212,11 @@ Todos os dados abaixo são **fictícios / sintéticos** para demonstração acad
 | Perfil | Identificador de Teste | Senha / Regra | Onde Usar |
 | :--- | :--- | :--- | :--- |
 | **Aluno (Modo Simulado Frontend)** | Matrícula fictícia `20240001` (qualquer 6 a 9 dígitos) | Sem senha no modo mock; matrícula `000000` força erro controlado | Frontend (`VITE_USE_MOCK=true`) |
-| **Administrador (Bootstrap Backend)** | E-mail definido em `BOOTSTRAP_ADMIN_EMAIL` (ex.: `admin@buscal.com`) | Senha definida em `BOOTSTRAP_ADMIN_PASSWORD` no `.env` | Swagger / `POST /v1/auth/login` |
-| **Motorista Fictício (Seed Demo)** | `motorista.demo@buscal.com` | `MotoristaDemo123` (criado via `POST /v1/usuario` pelo Admin) | Swagger / `POST /v1/viagem`, `/v1/posicaoGPS`, `/v1/incidente` |
-| **Veículo Fictício (Seed Demo)** | Prefixo `B001`, Placa `ABC1D23`, Status `ATIVO` | — | `POST /v1/veiculo` |
-| **Rota e Paradas Sintéticas** | Rota `Expresso UCSal - Pituaçu` | Coordenadas simuladas entre Estádio de Pituaçu (`-12.9531, -38.4263`), Av. Pinto de Aguiar (`-12.9475, -38.4152`) e Campus UCSal (`-12.9482, -38.4137`) | `POST /v1/rota`, `POST /v1/ponto-parada` e `mock.js` |
+| **Administrador (Bootstrap Backend)** | E-mail definido em `BOOTSTRAP_ADMIN_EMAIL` (ex.: `admin@busucsal.com`) | Senha definida em `BOOTSTRAP_ADMIN_PASSWORD` no `.env` | Swagger / `POST /v1/auth/login` |
+| **Motorista Demo (Bootstrap Automático)** | `motorista@busucsal.com` (criado automaticamente pelo `IniciarBanco`) | `motorista123` | Swagger / `POST /v1/auth/login`, `/v1/viagem`, `/v1/posicaoGPS` |
+| **Motorista Simulado (Scheduler)** | `simulado@teste.com` (criado automaticamente quando `APP_SIMULADOR_ATIVO=true`) | Gerenciado internamente pelo `SimuladorOnibusScheduler` | Telemetria automática em background |
+| **Veículo Demo (Bootstrap Automático)** | Prefixo `BUS1`, Placa `BDE5H87`, Status `ATIVO` | Criado automaticamente pelo `IniciarBanco` | `GET /v1/veiculo` e viagens simuladas |
+| **Rotas e Paradas (Bootstrap Automático)** | Rotas `UCSAL - METRÔ` e `METRÔ - UCSAL` | 5 paradas ordenadas entre Campus UCSAL (`-12.947397, -38.412998`) e Metrô Pituaçu (`-12.944884, -38.421652` / `-12.944120, -38.419801`) | `GET /v1/rota`, `GET /v1/ponto-parada/{idRota}` e `mock.js` |
 
 ---
 
@@ -232,15 +239,15 @@ Fluxo ponta a ponta (**Entrada → Processamento → Resultado Observável**):
 
 1. **Entrada:** Acesse `http://localhost:5173` (com `VITE_USE_MOCK=true` para fluxo visual contínuo, ou com backend populado + token válido), informe uma matrícula fictícia válida (ex.: `20240001`), selecione o perfil `Aluno` e clique em **Entrar**.
 2. **Processamento:**
-   - No **Modo Simulado (`mock.js`)**, `Home.jsx` consulta `api.buscarRota()`, `api.buscarParadas()`, `api.buscarCampus()` e agenda atualização periódica (`setInterval` de 3.000 ms) em `api.buscarVeiculo()`, calculando a posição interpolada do ônibus nos 14 pontos da rota e recalculando a próxima saída oficial em `utils/horarios.js`.
-   - No **Backend REST (`api.js` + Spring Boot)**, `carregarContexto()` consulta `GET /v1/rota` e `GET /v1/ponto-parada/{idRota}`, `buscarVeiculo()` consulta `GET /v1/viagem` e `GET /v1/posicaoGPS/ultima/{idViagem}`, e calcula distância restante (fórmula de Haversine) e ETA em minutos.
+    - No **Modo Simulado (`mock.js`)**, `Home.jsx` consulta `api.buscarRota()`, `api.buscarParadas()`, `api.buscarCampus()` e agenda atualização periódica (`setInterval` de 3.000 ms) em `api.buscarVeiculo()`, calculando a posição interpolada do ônibus nos 14 pontos da rota e recalculando a próxima saída oficial em `utils/horarios.js`.
+    - No **Backend REST (`api.js` + Spring Boot)**, o `IniciarBanco` já disponibiliza rotas, paradas e veículo no banco, e (com `APP_SIMULADOR_ATIVO=true`) o `SimuladorOnibusScheduler` mantém uma viagem ativa enviando coordenadas GPS continuamente; o frontend consulta `GET /v1/rota`, `GET /v1/ponto-parada/{idRota}`, `GET /v1/viagem` e `GET /v1/posicaoGPS/ultima/{idViagem}`, calculando distância restante (fórmula de Haversine) e ETA em minutos.
 3. **Resultado observável:** O mapa Leaflet (`Mapa.jsx`) exibe o traçado da linha, os marcadores das paradas na Av. Paralela/Pinto de Aguiar, o pin do Campus Pituaçu e o ícone do ônibus em movimento; o painel inferior exibe o status textual (`A caminho do campus` / `Chegando ao campus`), o ETA em minutos, a distância restante em km e a próxima saída programada. Ao clicar em **Ver tabela de horários**, o modal `Horarios.jsx` destaca o próximo horário do dia e risca os horários já encerrados.
 
 ---
 
 ## Limitações Conhecidas e Próximos Passos
 
-1. **Ausência de GPS embarcado real / integração institucional:** O projeto não consome telemetria física da frota nem base acadêmica oficial da UCSal; as posições no backend dependem de envio via API (`POST /v1/posicaoGPS`) por perfil `MOTORISTA` ou do simulador frontend (`mock.js`).
+1. **Ausência de GPS embarcado real / integração institucional:** O projeto não consome telemetria física da frota nem base acadêmica oficial da UCSal; para validação e demonstração, o backend conta com um simulador cíclico opcional (`SimuladorOnibusScheduler`, ativado via `APP_SIMULADOR_ATIVO=true`) além do modo mock no frontend (`mock.js`).
 2. **Divergência pendente no contrato de Login (Frontend ↔ Backend):** O frontend autentica por `{ matricula, perfil }` (ou usa `VITE_MOCK_LOGIN=true`), enquanto o backend implementa autenticação via `{ email, senha }` em `POST /v1/auth/login` e exige JWT em todas as rotas de consulta `/v1/**`.
 3. **Telas de Motorista e Incidentes:** Os endpoints para iniciar/pausar/finalizar viagem (`ViagemController`), enviar GPS (`PosicaoGpsController`) e registrar incidentes (`IncidenteController`) estão prontos no backend, mas ainda não possuem interface gráfica no frontend React (sendo operados via Swagger/HTTP).
 5. **Próximos passos prioritários:** Alinhar o fluxo de autenticação entre `Login.jsx` e `AuthController` (ou liberar leitura pública controlada para rotas/paradas/posição se decidido pela equipe), ampliar testes automatizados de API e remover os fallbacks de segredo em `application.yaml`.
